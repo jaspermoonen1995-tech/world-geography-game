@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World Geography Game</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f4;
+      --bg-tertiary: #ebe9e3;
+      --text-primary: #1a1a1a;
+      --text-secondary: #6b6b6b;
+      --text-tertiary: #9b9b9b;
+      --border: rgba(0,0,0,0.12);
+      --border-strong: rgba(0,0,0,0.25);
+      --accent: #534AB7;
+      --accent-light: #EEEDFE;
+      --accent-dark: #3C3489;
+      --success-bg: #EAF3DE;
+      --success-border: #3B6D11;
+      --success-text: #27500A;
+      --danger-bg: #FCEBEB;
+      --danger-border: #A32D2D;
+      --danger-text: #501313;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1c1c1a;
+        --bg-secondary: #252523;
+        --bg-tertiary: #2e2e2b;
+        --text-primary: #f0ede8;
+        --text-secondary: #a0a09a;
+        --text-tertiary: #6b6b65;
+        --border: rgba(255,255,255,0.10);
+        --border-strong: rgba(255,255,255,0.22);
+        --accent-light: #26215C;
+        --accent-dark: #CECBF6;
+        --success-bg: #173404;
+        --success-border: #3B6D11;
+        --success-text: #C0DD97;
+        --danger-bg: #501313;
+        --danger-border: #A32D2D;
+        --danger-text: #F7C1C1;
+      }
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-primary);
+      border-radius: var(--radius-lg);
+      border: 0.5px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      min-height: 560px;
+    }
+
+    .screen { display: none; flex-direction: column; padding: 1.5rem; }
+    .screen.active { display: flex; }
+
+    /* XP Bar */
+    .xp-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: .35rem; }
+    .xp-bar-wrap { background: var(--bg-secondary); border-radius: 99px; height: 8px; overflow: hidden; margin-bottom: 1rem; }
+    .xp-bar { height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s cubic-bezier(.4,0,0,1); }
+    .level-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--bg-secondary); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 4px 12px; font-size: 13px; font-weight: 500; }
+
+    /* Continent grid */
+    .section-label { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; color: var(--text-tertiary); margin: .75rem 0 .35rem; }
+    .cont-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-bottom: .5rem; }
+    .cont-card { background: var(--bg-secondary); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: .75rem; cursor: pointer; transition: border-color .15s, transform .1s; }
+    .cont-card:hover:not(.locked) { border-color: var(--border-strong); transform: translateY(-1px); }
+    .cont-card.locked { opacity: .4; cursor: not-allowed; }
+    .cont-card.active-cont { border: 1.5px solid var(--accent); }
+    .cont-prog { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; }
+
+    /* Mode tabs */
+    .mode-tabs { display: flex; gap: 6px; margin-bottom: 1rem; }
+    .mode-tab { flex: 1; padding: 8px 4px; font-size: 12px; border: 0.5px solid var(--border); border-radius: var(--radius-md); background: var(--bg-secondary); cursor: pointer; text-align: center; transition: all .15s; color: var(--text-secondary); line-height: 1.5; }
+    .mode-tab.sel { background: var(--accent-light); border-color: var(--accent); color: var(--accent-dark); }
+
+    /* Play button */
+    .play-btn { width: 100%; padding: 14px; font-size: 15px; font-weight: 500; background: var(--accent); color: #fff; border: none; border-radius: var(--radius-lg); cursor: pointer; transition: opacity .15s, transform .1s; }
+    .play-btn:hover { opacity: .88; transform: translateY(-1px); }
+    .play-btn:active { transform: scale(.98); }
+
+    /* Quiz screen */
+    .quiz-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .lives { display: flex; gap: 4px; font-size: 18px; }
+    .streak-badge { font-size: 13px; font-weight: 500; padding: 3px 10px; border-radius: 99px; background: var(--bg-secondary); border: 0.5px solid var(--border); }
+    .streak-badge.hot { background: #FAEEDA; color: #633806; border-color: #EF9F27; }
+    @media (prefers-color-scheme: dark) { .streak-badge.hot { background: #412402; color: #FAC775; border-color: #854F0B; } }
+    .timer-wrap { height: 4px; background: var(--bg-secondary); border-radius: 99px; overflow: hidden; margin-bottom: 1.25rem; }
+    .timer-bar { height: 100%; border-radius: 99px; transition: width .1s linear; background: var(--accent); }
+    .timer-bar.warn { background: #E24B4A; }
+
+    .question-card { background: var(--bg-secondary); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; text-align: center; margin-bottom: 1rem; }
+    .q-flag { font-size: 3.5rem; line-height: 1; margin-bottom: .5rem; }
+    .q-text { font-size: 14px; color: var(--text-secondary); margin-bottom: .2rem; }
+    .q-main { font-size: 18px; font-weight: 500; }
+
+    .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ans-btn { padding: 12px 10px; font-size: 13px; border: 0.5px solid var(--border); border-radius: var(--radius-md); background: var(--bg-primary); cursor: pointer; transition: all .12s; text-align: left; line-height: 1.3; color: var(--text-primary); }
+    .ans-btn:hover:not(:disabled) { background: var(--bg-secondary); border-color: var(--border-strong); }
+    .ans-btn.correct { background: var(--success-bg); border-color: var(--success-border); color: var(--success-text); }
+    .ans-btn.wrong { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+
+    /* Feedback overlay */
+    .feedback-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; background: rgba(0,0,0,0.04); }
+    .feedback-overlay.show { opacity: 1; pointer-events: all; }
+    .feedback-big { font-size: 3rem; margin-bottom: .5rem; }
+    .feedback-pts { font-size: 20px; font-weight: 500; color: var(--accent); }
+
+    /* Summary */
+    .summary-stat { display: flex; justify-content: space-between; align-items: center; padding: .75rem 0; border-bottom: 0.5px solid var(--border); }
+    .stat-val { font-size: 20px; font-weight: 500; color: var(--accent); }
+    .ach-list { display: flex; flex-direction: column; gap: 6px; margin: .75rem 0; }
+    .ach-item { display: flex; align-items: center; gap: 10px; background: var(--bg-secondary); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: .6rem .75rem; font-size: 13px; }
+    .ach-icon { font-size: 1.4rem; }
+
+    .unlock-banner { text-align: center; padding: .75rem; background: var(--accent-light); border-radius: var(--radius-md); margin-top: .5rem; font-size: 13px; color: var(--accent-dark); }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Home Screen -->
+  <div id="screen-home" class="screen active">
+    <div class="xp-row">
+      <div id="level-badge" class="level-badge"><i class="ti ti-shield-star"></i> Level <span id="hm-level">1</span></div>
+      <div style="font-size:12px;color:var(--text-tertiary)"><span id="hm-xp">0</span> / <span id="hm-xpnext">200</span> XP</div>
+    </div>
+    <div class="xp-bar-wrap"><div id="hm-xpbar" class="xp-bar" style="width:0%"></div></div>
+
+    <div class="section-label">Continent</div>
+    <div id="cont-grid" class="cont-grid"></div>
+
+    <div class="section-label">Mode</div>
+    <div class="mode-tabs">
+      <div class="mode-tab sel" data-mode="flag" onclick="selMode(this)"><i class="ti ti-flag"></i><br>Flag → Country</div>
+      <div class="mode-tab" data-mode="capital" onclick="selMode(this)"><i class="ti ti-building-bank"></i><br>Country → Capital</div>
+      <div class="mode-tab" data-mode="reverse" onclick="selMode(this)"><i class="ti ti-map-pin"></i><br>Capital → Country</div>
+    </div>
+
+    <button class="play-btn" onclick="startQuiz()"><i class="ti ti-player-play"></i> Start Round</button>
+  </div>
+
+  <!-- Quiz Screen -->
+  <div id="screen-quiz" class="screen">
+    <div class="quiz-top">
+      <div id="q-lives" class="lives"></div>
+      <div id="q-streak" class="streak-badge">0 streak</div>
+      <div id="q-num" style="font-size:12px;color:var(--text-tertiary)">1 / 10</div>
+    </div>
+    <div class="timer-wrap"><div id="q-timer" class="timer-bar" style="width:100%"></div></div>
+    <div class="question-card">
+      <div id="q-flag" class="q-flag"></div>
+      <div id="q-text" class="q-text"></div>
+      <div id="q-main" class="q-main"></div>
+    </div>
+    <div id="q-answers" class="answers"></div>
+  </div>
+
+  <!-- Summary Screen -->
+  <div id="screen-summary" class="screen">
+    <div style="text-align:center;margin-bottom:1rem">
+      <div style="font-size:2.5rem">🎉</div>
+      <div style="font-size:18px;font-weight:500;margin-top:.5rem">Round complete!</div>
+    </div>
+    <div class="summary-stat"><span>Correct</span><span id="s-correct" class="stat-val">0</span></div>
+    <div class="summary-stat"><span>Accuracy</span><span id="s-acc" class="stat-val">0%</span></div>
+    <div class="summary-stat"><span>XP earned</span><span id="s-xp" class="stat-val">+0</span></div>
+    <div class="summary-stat"><span>Best streak</span><span id="s-streak" class="stat-val">0</span></div>
+    <div id="s-achs" class="ach-list"></div>
+    <button class="play-btn" style="margin-top:1rem" onclick="showHome()">Back to home</button>
+  </div>
+
+  <!-- Feedback Overlay -->
+  <div id="feedback-overlay" class="feedback-overlay">
+    <div id="fb-icon" class="feedback-big"></div>
+    <div id="fb-pts" class="feedback-pts"></div>
+  </div>
+</div>
+
+<script>
+const COUNTRIES = [
+  {n:"Afghanistan",c:"Kabul",f:"🇦🇫",cont:"Asia"},{n:"Albania",c:"Tirana",f:"🇦🇱",cont:"Europe"},{n:"Algeria",c:"Algiers",f:"🇩🇿",cont:"Africa"},{n:"Angola",c:"Luanda",f:"🇦🇴",cont:"Africa"},{n:"Argentina",c:"Buenos Aires",f:"🇦🇷",cont:"Americas"},{n:"Armenia",c:"Yerevan",f:"🇦🇲",cont:"Asia"},{n:"Australia",c:"Canberra",f:"🇦🇺",cont:"Oceania"},{n:"Austria",c:"Vienna",f:"🇦🇹",cont:"Europe"},{n:"Azerbaijan",c:"Baku",f:"🇦🇿",cont:"Asia"},{n:"Bahrain",c:"Manama",f:"🇧🇭",cont:"Asia"},{n:"Bangladesh",c:"Dhaka",f:"🇧🇩",cont:"Asia"},{n:"Belarus",c:"Minsk",f:"🇧🇾",cont:"Europe"},{n:"Belgium",c:"Brussels",f:"🇧🇪",cont:"Europe"},{n:"Benin",c:"Porto-Novo",f:"🇧🇯",cont:"Africa"},{n:"Bolivia",c:"Sucre",f:"🇧🇴",cont:"Americas"},{n:"Bosnia and Herzegovina",c:"Sarajevo",f:"🇧🇦",cont:"Europe"},{n:"Botswana",c:"Gaborone",f:"🇧🇼",cont:"Africa"},{n:"Brazil",c:"Brasília",f:"🇧🇷",cont:"Americas"},{n:"Bulgaria",c:"Sofia",f:"🇧🇬",cont:"Europe"},{n:"Burkina Faso",c:"Ouagadougou",f:"🇧🇫",cont:"Africa"},{n:"Burundi",c:"Gitega",f:"🇧🇮",cont:"Africa"},{n:"Cambodia",c:"Phnom Penh",f:"🇰🇭",cont:"Asia"},{n:"Cameroon",c:"Yaoundé",f:"🇨🇲",cont:"Africa"},{n:"Canada",c:"Ottawa",f:"🇨🇦",cont:"Americas"},{n:"Central African Republic",c:"Bangui",f:"🇨🇫",cont:"Africa"},{n:"Chad",c:"N'Djamena",f:"🇹🇩",cont:"Africa"},{n:"Chile",c:"Santiago",f:"🇨🇱",cont:"Americas"},{n:"China",c:"Beijing",f:"🇨🇳",cont:"Asia"},{n:"Colombia",c:"Bogotá",f:"🇨🇴",cont:"Americas"},{n:"Congo",c:"Brazzaville",f:"🇨🇬",cont:"Africa"},{n:"Costa Rica",c:"San José",f:"🇨🇷",cont:"Americas"},{n:"Croatia",c:"Zagreb",f:"🇭🇷",cont:"Europe"},{n:"Cuba",c:"Havana",f:"🇨🇺",cont:"Americas"},{n:"Cyprus",c:"Nicosia",f:"🇨🇾",cont:"Europe"},{n:"Czech Republic",c:"Prague",f:"🇨🇿",cont:"Europe"},{n:"DR Congo",c:"Kinshasa",f:"🇨🇩",cont:"Africa"},{n:"Denmark",c:"Copenhagen",f:"🇩🇰",cont:"Europe"},{n:"Djibouti",c:"Djibouti City",f:"🇩🇯",cont:"Africa"},{n:"Dominican Republic",c:"Santo Domingo",f:"🇩🇴",cont:"Americas"},{n:"Ecuador",c:"Quito",f:"🇪🇨",cont:"Americas"},{n:"Egypt",c:"Cairo",f:"🇪🇬",cont:"Africa"},{n:"El Salvador",c:"San Salvador",f:"🇸🇻",cont:"Americas"},{n:"Eritrea",c:"Asmara",f:"🇪🇷",cont:"Africa"},{n:"Estonia",c:"Tallinn",f:"🇪🇪",cont:"Europe"},{n:"Ethiopia",c:"Addis Ababa",f:"🇪🇹",cont:"Africa"},{n:"Fiji",c:"Suva",f:"🇫🇯",cont:"Oceania"},{n:"Finland",c:"Helsinki",f:"🇫🇮",cont:"Europe"},{n:"France",c:"Paris",f:"🇫🇷",cont:"Europe"},{n:"Gabon",c:"Libreville",f:"🇬🇦",cont:"Africa"},{n:"Georgia",c:"Tbilisi",f:"🇬🇪",cont:"Asia"},{n:"Germany",c:"Berlin",f:"🇩🇪",cont:"Europe"},{n:"Ghana",c:"Accra",f:"🇬🇭",cont:"Africa"},{n:"Greece",c:"Athens",f:"🇬🇷",cont:"Europe"},{n:"Guatemala",c:"Guatemala City",f:"🇬🇹",cont:"Americas"},{n:"Guinea",c:"Conakry",f:"🇬🇳",cont:"Africa"},{n:"Haiti",c:"Port-au-Prince",f:"🇭🇹",cont:"Americas"},{n:"Honduras",c:"Tegucigalpa",f:"🇭🇳",cont:"Americas"},{n:"Hungary",c:"Budapest",f:"🇭🇺",cont:"Europe"},{n:"Iceland",c:"Reykjavík",f:"🇮🇸",cont:"Europe"},{n:"India",c:"New Delhi",f:"🇮🇳",cont:"Asia"},{n:"Indonesia",c:"Jakarta",f:"🇮🇩",cont:"Asia"},{n:"Iran",c:"Tehran",f:"🇮🇷",cont:"Asia"},{n:"Iraq",c:"Baghdad",f:"🇮🇶",cont:"Asia"},{n:"Ireland",c:"Dublin",f:"🇮🇪",cont:"Europe"},{n:"Israel",c:"Jerusalem",f:"🇮🇱",cont:"Asia"},{n:"Italy",c:"Rome",f:"🇮🇹",cont:"Europe"},{n:"Ivory Coast",c:"Yamoussoukro",f:"🇨🇮",cont:"Africa"},{n:"Jamaica",c:"Kingston",f:"🇯🇲",cont:"Americas"},{n:"Japan",c:"Tokyo",f:"🇯🇵",cont:"Asia"},{n:"Jordan",c:"Amman",f:"🇯🇴",cont:"Asia"},{n:"Kazakhstan",c:"Astana",f:"🇰🇿",cont:"Asia"},{n:"Kenya",c:"Nairobi",f:"🇰🇪",cont:"Africa"},{n:"Kosovo",c:"Pristina",f:"🇽🇰",cont:"Europe"},{n:"Kuwait",c:"Kuwait City",f:"🇰🇼",cont:"Asia"},{n:"Kyrgyzstan",c:"Bishkek",f:"🇰🇬",cont:"Asia"},{n:"Laos",c:"Vientiane",f:"🇱🇦",cont:"Asia"},{n:"Latvia",c:"Riga",f:"🇱🇻",cont:"Europe"},{n:"Lebanon",c:"Beirut",f:"🇱🇧",cont:"Asia"},{n:"Liberia",c:"Monrovia",f:"🇱🇷",cont:"Africa"},{n:"Libya",c:"Tripoli",f:"🇱🇾",cont:"Africa"},{n:"Lithuania",c:"Vilnius",f:"🇱🇹",cont:"Europe"},{n:"Luxembourg",c:"Luxembourg City",f:"🇱🇺",cont:"Europe"},{n:"Madagascar",c:"Antananarivo",f:"🇲🇬",cont:"Africa"},{n:"Malawi",c:"Lilongwe",f:"🇲🇼",cont:"Africa"},{n:"Malaysia",c:"Kuala Lumpur",f:"🇲🇾",cont:"Asia"},{n:"Mali",c:"Bamako",f:"🇲🇱",cont:"Africa"},{n:"Mauritania",c:"Nouakchott",f:"🇲🇷",cont:"Africa"},{n:"Mexico",c:"Mexico City",f:"🇲🇽",cont:"Americas"},{n:"Moldova",c:"Chișinău",f:"🇲🇩",cont:"Europe"},{n:"Mongolia",c:"Ulaanbaatar",f:"🇲🇳",cont:"Asia"},{n:"Montenegro",c:"Podgorica",f:"🇲🇪",cont:"Europe"},{n:"Morocco",c:"Rabat",f:"🇲🇦",cont:"Africa"},{n:"Mozambique",c:"Maputo",f:"🇲🇿",cont:"Africa"},{n:"Myanmar",c:"Naypyidaw",f:"🇲🇲",cont:"Asia"},{n:"Namibia",c:"Windhoek",f:"🇳🇦",cont:"Africa"},{n:"Nepal",c:"Kathmandu",f:"🇳🇵",cont:"Asia"},{n:"Netherlands",c:"Amsterdam",f:"🇳🇱",cont:"Europe"},{n:"New Zealand",c:"Wellington",f:"🇳🇿",cont:"Oceania"},{n:"Nicaragua",c:"Managua",f:"🇳🇮",cont:"Americas"},{n:"Niger",c:"Niamey",f:"🇳🇪",cont:"Africa"},{n:"Nigeria",c:"Abuja",f:"🇳🇬",cont:"Africa"},{n:"North Korea",c:"Pyongyang",f:"🇰🇵",cont:"Asia"},{n:"North Macedonia",c:"Skopje",f:"🇲🇰",cont:"Europe"},{n:"Norway",c:"Oslo",f:"🇳🇴",cont:"Europe"},{n:"Oman",c:"Muscat",f:"🇴🇲",cont:"Asia"},{n:"Pakistan",c:"Islamabad",f:"🇵🇰",cont:"Asia"},{n:"Palestine",c:"Ramallah",f:"🇵🇸",cont:"Asia"},{n:"Panama",c:"Panama City",f:"🇵🇦",cont:"Americas"},{n:"Papua New Guinea",c:"Port Moresby",f:"🇵🇬",cont:"Oceania"},{n:"Paraguay",c:"Asunción",f:"🇵🇾",cont:"Americas"},{n:"Peru",c:"Lima",f:"🇵🇪",cont:"Americas"},{n:"Philippines",c:"Manila",f:"🇵🇭",cont:"Asia"},{n:"Poland",c:"Warsaw",f:"🇵🇱",cont:"Europe"},{n:"Portugal",c:"Lisbon",f:"🇵🇹",cont:"Europe"},{n:"Qatar",c:"Doha",f:"🇶🇦",cont:"Asia"},{n:"Romania",c:"Bucharest",f:"🇷🇴",cont:"Europe"},{n:"Russia",c:"Moscow",f:"🇷🇺",cont:"Europe"},{n:"Rwanda",c:"Kigali",f:"🇷🇼",cont:"Africa"},{n:"Saudi Arabia",c:"Riyadh",f:"🇸🇦",cont:"Asia"},{n:"Senegal",c:"Dakar",f:"🇸🇳",cont:"Africa"},{n:"Serbia",c:"Belgrade",f:"🇷🇸",cont:"Europe"},{n:"Sierra Leone",c:"Freetown",f:"🇸🇱",cont:"Africa"},{n:"Slovakia",c:"Bratislava",f:"🇸🇰",cont:"Europe"},{n:"Slovenia",c:"Ljubljana",f:"🇸🇮",cont:"Europe"},{n:"Somalia",c:"Mogadishu",f:"🇸🇴",cont:"Africa"},{n:"South Africa",c:"Pretoria",f:"🇿🇦",cont:"Africa"},{n:"South Korea",c:"Seoul",f:"🇰🇷",cont:"Asia"},{n:"South Sudan",c:"Juba",f:"🇸🇸",cont:"Africa"},{n:"Spain",c:"Madrid",f:"🇪🇸",cont:"Europe"},{n:"Sri Lanka",c:"Sri Jayawardenepura Kotte",f:"🇱🇰",cont:"Asia"},{n:"Sudan",c:"Khartoum",f:"🇸🇩",cont:"Africa"},{n:"Sweden",c:"Stockholm",f:"🇸🇪",cont:"Europe"},{n:"Switzerland",c:"Bern",f:"🇨🇭",cont:"Europe"},{n:"Syria",c:"Damascus",f:"🇸🇾",cont:"Asia"},{n:"Taiwan",c:"Taipei",f:"🇹🇼",cont:"Asia"},{n:"Tajikistan",c:"Dushanbe",f:"🇹🇯",cont:"Asia"},{n:"Tanzania",c:"Dodoma",f:"🇹🇿",cont:"Africa"},{n:"Thailand",c:"Bangkok",f:"🇹🇭",cont:"Asia"},{n:"Togo",c:"Lomé",f:"🇹🇬",cont:"Africa"},{n:"Tunisia",c:"Tunis",f:"🇹🇳",cont:"Africa"},{n:"Turkey",c:"Ankara",f:"🇹🇷",cont:"Asia"},{n:"Turkmenistan",c:"Ashgabat",f:"🇹🇲",cont:"Asia"},{n:"Uganda",c:"Kampala",f:"🇺🇬",cont:"Africa"},{n:"Ukraine",c:"Kyiv",f:"🇺🇦",cont:"Europe"},{n:"United Arab Emirates",c:"Abu Dhabi",f:"🇦🇪",cont:"Asia"},{n:"United Kingdom",c:"London",f:"🇬🇧",cont:"Europe"},{n:"United States",c:"Washington D.C.",f:"🇺🇸",cont:"Americas"},{n:"Uruguay",c:"Montevideo",f:"🇺🇾",cont:"Americas"},{n:"Uzbekistan",c:"Tashkent",f:"🇺🇿",cont:"Asia"},{n:"Venezuela",c:"Caracas",f:"🇻🇪",cont:"Americas"},{n:"Vietnam",c:"Hanoi",f:"🇻🇳",cont:"Asia"},{n:"Yemen",c:"Sana'a",f:"🇾🇪",cont:"Asia"},{n:"Zambia",c:"Lusaka",f:"🇿🇲",cont:"Africa"},{n:"Zimbabwe",c:"Harare",f:"🇿🇼",cont:"Africa"}
+];
+
+const CONTS = [
+  {name:"Europe",icon:"🏰",order:0},{name:"Americas",icon:"🗽",order:1},{name:"Africa",icon:"🌍",order:2},{name:"Asia",icon:"🏯",order:3},{name:"Oceania",icon:"🏄",order:4}
+];
+
+const QLIMIT = 10;
+
+let state = { xp:0, level:1, streak:0, unlocked:new Set(["Europe"]), wrongQueue:[], contProgress:{} };
+let qState = { mode:"flag", continent:"Europe", questions:[], idx:0, lives:3, xpEarned:0, correct:0, timer:null, timeLeft:10, bestStreak:0, streak:0, newAchs:[] };
+const LEVEL_XP = 200;
+
+const ACH_DEFS = [
+  {id:"streak5",label:"On fire",desc:"5 in a row",icon:"🔥",check:()=>qState.streak>=5},
+  {id:"streak10",label:"Unstoppable",desc:"10 in a row",icon:"⚡",check:()=>qState.streak>=10},
+  {id:"perfect",label:"Flawless",desc:"Perfect round",icon:"💎",check:()=>qState.correct===QLIMIT},
+];
+
+function loadState(){
+  try{
+    const s=JSON.parse(localStorage.getItem("geoGameState")||"{}");
+    if(s.xp!==undefined) state.xp=s.xp;
+    if(s.level!==undefined) state.level=s.level;
+    if(s.unlocked) state.unlocked=new Set(s.unlocked);
+    if(s.wrongQueue) state.wrongQueue=s.wrongQueue;
+    if(s.contProgress) state.contProgress=s.contProgress;
+  }catch(e){}
+}
+
+function saveState(){
+  localStorage.setItem("geoGameState",JSON.stringify({xp:state.xp,level:state.level,unlocked:[...state.unlocked],wrongQueue:state.wrongQueue,contProgress:state.contProgress}));
+}
+
+function selMode(el){
+  document.querySelectorAll(".mode-tab").forEach(t=>t.classList.remove("sel"));
+  el.classList.add("sel");
+  qState.mode=el.dataset.mode;
+}
+
+function buildContGrid(){
+  const grid=document.getElementById("cont-grid");
+  grid.innerHTML="";
+  CONTS.forEach(ct=>{
+    const total=COUNTRIES.filter(c=>c.cont===ct.name).length;
+    const done=state.contProgress[ct.name]||0;
+    const locked=!state.unlocked.has(ct.name);
+    const div=document.createElement("div");
+    div.className="cont-card"+(locked?" locked":"")+(qState.continent===ct.name?" active-cont":"");
+    div.innerHTML=`<div style="font-size:1.4rem">${ct.icon}</div><div style="font-size:13px;font-weight:500;margin-top:4px">${ct.name}</div><div class="cont-prog">${done}/${total} seen</div>`;
+    if(!locked) div.onclick=()=>selectCont(ct.name,div);
+    grid.appendChild(div);
+  });
+}
+
+function selectCont(name,el){
+  qState.continent=name;
+  document.querySelectorAll(".cont-card").forEach(c=>c.classList.remove("active-cont"));
+  el.classList.add("active-cont");
+}
+
+function updateHomeXP(){
+  const xpInLevel=state.xp-(state.level-1)*LEVEL_XP;
+  const pct=Math.min(100,Math.round(xpInLevel/LEVEL_XP*100));
+  document.getElementById("hm-level").textContent=state.level;
+  document.getElementById("hm-xp").textContent=state.xp;
+  document.getElementById("hm-xpnext").textContent=state.level*LEVEL_XP;
+  document.getElementById("hm-xpbar").style.width=pct+"%";
+}
+
+function showHome(){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById("screen-home").classList.add("active");
+  updateHomeXP();
+  buildContGrid();
+}
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+  return arr;
+}
+
+function getWrongOptions(correct,mode,pool){
+  const others=pool.filter(c=>c.n!==correct.n);
+  shuffle(others);
+  const picks=others.slice(0,3);
+  return mode==="capital"?picks.map(c=>c.c):picks.map(c=>c.n);
+}
+
+function buildQuestions(){
+  const contPool=COUNTRIES.filter(c=>c.cont===qState.continent);
+  let pool=[...contPool];
+  const wq=state.wrongQueue.filter(n=>contPool.some(c=>c.n===n));
+  wq.forEach(n=>{const c=contPool.find(c=>c.n===n);if(c) pool.unshift(c);});
+  shuffle(pool);
+  return pool.slice(0,QLIMIT).map(country=>{
+    const mode=qState.mode;
+    const allSameCont=COUNTRIES.filter(c=>c.cont===qState.continent);
+    let qflag,qsub,qtext,correctAns,options;
+    if(mode==="flag"){qflag=country.f;qsub="Which country is this?";qtext="";correctAns=country.n;options=shuffle([correctAns,...getWrongOptions(country,"name",allSameCont)]);}
+    else if(mode==="capital"){qflag=country.f;qsub="What is the capital of";qtext=country.n;correctAns=country.c;options=shuffle([correctAns,...getWrongOptions(country,"capital",allSameCont)]);}
+    else{qflag="🏛️";qsub="Which country has this capital?";qtext=country.c;correctAns=country.n;options=shuffle([correctAns,...getWrongOptions(country,"name",allSameCont)]);}
+    return {country,qflag,qsub,qtext,correctAns,options};
+  });
+}
+
+function startQuiz(){
+  qState.questions=buildQuestions();
+  qState.idx=0;qState.lives=3;qState.xpEarned=0;qState.correct=0;qState.streak=0;qState.bestStreak=0;qState.newAchs=[];
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById("screen-quiz").classList.add("active");
+  renderQuestion();
+}
+
+function renderHearts(){
+  const el=document.getElementById("q-lives");
+  el.innerHTML="";
+  for(let i=0;i<3;i++){const span=document.createElement("span");span.textContent=i<qState.lives?"❤️":"🖤";el.appendChild(span);}
+}
+
+function renderQuestion(){
+  const q=qState.questions[qState.idx];
+  document.getElementById("q-num").textContent=`${qState.idx+1} / ${QLIMIT}`;
+  document.getElementById("q-flag").textContent=q.qflag;
+  document.getElementById("q-text").textContent=q.qsub;
+  document.getElementById("q-main").textContent=q.qtext;
+  renderHearts();renderStreak();
+  const ans=document.getElementById("q-answers");ans.innerHTML="";
+  q.options.forEach(opt=>{
+    const btn=document.createElement("button");btn.className="ans-btn";btn.textContent=opt;
+    btn.onclick=()=>answer(opt,q.correctAns);ans.appendChild(btn);
+  });
+  startTimer();
+}
+
+function renderStreak(){
+  const el=document.getElementById("q-streak");const s=qState.streak;
+  el.textContent=s>0?`${s>=5?"🔥":""}${s} streak`:"0 streak";
+  el.className="streak-badge"+(s>=3?" hot":"");
+}
+
+function startTimer(){
+  clearInterval(qState.timer);qState.timeLeft=10;
+  const bar=document.getElementById("q-timer");bar.style.width="100%";bar.className="timer-bar";
+  qState.timer=setInterval(()=>{
+    qState.timeLeft-=0.1;const pct=Math.max(0,qState.timeLeft/10*100);
+    bar.style.width=pct+"%";if(pct<30) bar.className="timer-bar warn";
+    if(qState.timeLeft<=0){clearInterval(qState.timer);timeOut();}
+  },100);
+}
+
+function timeOut(){
+  const q=qState.questions[qState.idx];
+  document.querySelectorAll(".ans-btn").forEach(b=>{b.disabled=true;if(b.textContent===q.correctAns) b.classList.add("correct");});
+  qState.streak=0;qState.lives--;renderHearts();
+  if(qState.lives<=0){setTimeout(endRound,800);return;}
+  showFeedback(false,0);setTimeout(nextQuestion,1400);
+}
+
+function calcXP(){
+  const s=qState.streak;const mult=s>=10?3:s>=5?2:s>=3?1.5:1;
+  return Math.round(10*mult);
+}
+
+function answer(chosen,correct){
+  clearInterval(qState.timer);
+  document.querySelectorAll(".ans-btn").forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===correct) b.classList.add("correct");
+    else if(b.textContent===chosen&&chosen!==correct) b.classList.add("wrong");
+  });
+  if(chosen===correct){
+    qState.streak++;if(qState.streak>qState.bestStreak) qState.bestStreak=qState.streak;
+    const xp=calcXP();qState.xpEarned+=xp;qState.correct++;
+    state.wrongQueue=state.wrongQueue.filter(n=>n!==qState.questions[qState.idx].country.n);
+    checkAchs();showFeedback(true,xp);setTimeout(nextQuestion,900);
+  } else {
+    qState.streak=0;qState.lives--;
+    const cname=qState.questions[qState.idx].country.n;
+    if(!state.wrongQueue.includes(cname)) state.wrongQueue.push(cname);
+    renderHearts();showFeedback(false,0);
+    if(qState.lives<=0){setTimeout(endRound,900);return;}
+    setTimeout(nextQuestion,1400);
+  }
+  renderStreak();
+}
+
+function showFeedback(ok,xp){
+  const ov=document.getElementById("feedback-overlay");
+  document.getElementById("fb-icon").textContent=ok?"✅":"❌";
+  document.getElementById("fb-pts").textContent=ok?`+${xp} XP`:"";
+  ov.classList.add("show");setTimeout(()=>ov.classList.remove("show"),700);
+}
+
+function checkAchs(){
+  ACH_DEFS.forEach(a=>{
+    if(!state.contProgress["ach_"+a.id]&&a.check()){
+      if(!qState.newAchs.find(x=>x.id===a.id)) qState.newAchs.push(a);
+      state.contProgress["ach_"+a.id]=true;
+    }
+  });
+}
+
+function nextQuestion(){qState.idx++;if(qState.idx>=QLIMIT) endRound();else renderQuestion();}
+
+function endRound(){
+  clearInterval(qState.timer);
+  state.xp+=qState.xpEarned;
+  while(state.xp>=(state.level)*LEVEL_XP) state.level++;
+  const cont=qState.continent;
+  state.contProgress[cont]=(state.contProgress[cont]||0)+qState.correct;
+  const cur=CONTS.findIndex(c=>c.name===cont);
+  const didUnlock=qState.correct>=7&&cur<CONTS.length-1&&!state.unlocked.has(CONTS[cur+1].name);
+  if(didUnlock) state.unlocked.add(CONTS[cur+1].name);
+  saveState();
+  const total=qState.questions.length;
+  document.getElementById("s-correct").textContent=`${qState.correct}/${total}`;
+  document.getElementById("s-acc").textContent=Math.round(qState.correct/total*100)+"%";
+  document.getElementById("s-xp").textContent="+"+qState.xpEarned;
+  document.getElementById("s-streak").textContent=qState.bestStreak;
+  const achEl=document.getElementById("s-achs");achEl.innerHTML="";
+  if(qState.newAchs.length>0){
+    const lbl=document.createElement("div");lbl.className="section-label";lbl.textContent="Achievements unlocked";achEl.appendChild(lbl);
+    qState.newAchs.forEach(a=>{
+      const div=document.createElement("div");div.className="ach-item";
+      div.innerHTML=`<span class="ach-icon">${a.icon}</span><div><div style="font-size:13px;font-weight:500">${a.label}</div><div style="font-size:12px;color:var(--text-secondary)">${a.desc}</div></div>`;
+      achEl.appendChild(div);
+    });
+  }
+  if(didUnlock){
+    const div=document.createElement("div");div.className="unlock-banner";
+    div.innerHTML=`🔓 ${CONTS[cur+1].name} unlocked!`;achEl.appendChild(div);
+  }
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById("screen-summary").classList.add("active");
+}
+
+loadState();showHome();
+</script>
+</body>
+</html>
